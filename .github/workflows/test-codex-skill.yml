@@ -47,7 +47,7 @@ jobs:
           repository: MCDFUST/dummy-context-skill
           token: ${{ secrets.SKILL_REPO_TOKEN }}
           path: dummy-skill-repo
-          ref: main
+          ref: v0.0.1
           persist-credentials: false
 
       - name: Copy skill into target codebase
