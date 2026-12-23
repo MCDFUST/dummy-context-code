@@ -17,6 +17,29 @@ jobs:
           path: target-codebase
           persist-credentials: false
 
+      - name: Verify git history and diff
+        working-directory: target-codebase
+        run: |
+          echo "Current HEAD:"
+          git rev-parse HEAD
+      
+          echo ""
+          echo "Recent commits:"
+          git log --oneline -5
+      
+          echo ""
+          echo "Baseline commit:"
+          BASE_COMMIT=$(git rev-parse HEAD~1)
+          echo "$BASE_COMMIT"
+      
+          echo ""
+          echo "Changed files from baseline to HEAD:"
+          git diff --name-status "$BASE_COMMIT"..HEAD
+      
+          echo ""
+          echo "Full patch from baseline to HEAD:"
+          git diff "$BASE_COMMIT"..HEAD
+    
       - name: Checkout private dummy skill repo
         uses: actions/checkout@v5
         with:
@@ -38,7 +61,6 @@ jobs:
           openai-api-key: ${{ secrets.OPENAI_API_KEY }}
           permission-profile: ":workspace"
           working-directory: target-codebase
-          codex-args: '["--config", "approval_policy=\"never\""]'
           prompt: |
             Use the dummy-context-update skill.
       
