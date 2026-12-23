@@ -1,0 +1,55 @@
+name: Test Codex Skill From Private Repo
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test-codex-skill:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout dummy code repo
+        uses: actions/checkout@v5
+        with:
+          path: target-codebase
+          persist-credentials: false
+
+      - name: Checkout private dummy skill repo
+        uses: actions/checkout@v5
+        with:
+          repository: MCDFUST/dummy-context-skill
+          token: ${{ secrets.SKILL_REPO_TOKEN }}
+          path: dummy-skill-repo
+          persist-credentials: false
+
+      - name: Copy skill into target codebase
+        run: |
+          mkdir -p target-codebase/.agents/skills
+          cp -r dummy-skill-repo/.agents/skills/dummy-context-update target-codebase/.agents/skills/dummy-context-update
+          find target-codebase/.agents/skills -maxdepth 3 -type f
+
+      - name: Run Codex with dummy skill
+        id: run_codex
+        uses: openai/codex-action@v1
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          permission-profile: ":workspace"
+          working-directory: target-codebase
+          prompt: |
+            Use the dummy-context-update skill.
+
+            Read the dummy code and user guide.
+            Create the required context report at dummy-context-output/context-report.md.
+
+      - name: Show generated report
+        run: |
+          cat target-codebase/dummy-context-output/context-report.md
+
+      - name: Upload generated report
+        uses: actions/upload-artifact@v4
+        with:
+          name: dummy-context-report
+          path: target-codebase/dummy-context-output/context-report.md
