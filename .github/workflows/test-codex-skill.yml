@@ -82,11 +82,79 @@ jobs:
           ATLASSIAN_API_TOKEN: ${{ secrets.ATLASSIAN_API_TOKEN }}
           CONFLUENCE_PAGE_ID: ${{ secrets.CONFLUENCE_PAGE_ID }}
 
+      - name: Test Confluence REST write access
+        run: |
+          set -e
+      
+          READ_URL="${ATLASSIAN_SITE_URL}/wiki/api/v2/pages/${CONFLUENCE_PAGE_ID}?body-format=storage"
+          WRITE_URL="${ATLASSIAN_SITE_URL}/wiki/api/v2/pages/${CONFLUENCE_PAGE_ID}"
+      
+          curl --fail --silent --show-error \
+            --user "${ATLASSIAN_EMAIL}:${ATLASSIAN_API_TOKEN}" \
+            --url "$READ_URL" \
+            --output confluence-before-write.json
+      
+          TITLE=$(jq -r '.title' confluence-before-write.json)
+          VERSION=$(jq -r '.version.number' confluence-before-write.json)
+          BODY=$(jq -r '.body.storage.value' confluence-before-write.json)
+          NEXT_VERSION=$((VERSION + 1))
+      
+          MARKER="Automated write test from GitHub Actions at $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+      
+          jq -n \
+            --arg id "$CONFLUENCE_PAGE_ID" \
+            --arg status "current" \
+            --arg title "$TITLE" \
+            --arg body "$BODY<p>${MARKER}</p>" \
+            --argjson version "$NEXT_VERSION" \
+            '{
+              id: $id,
+              status: $status,
+              title: $title,
+              body: {
+                representation: "storage",
+                value: $body
+              },
+              version: {
+                number: $version,
+                message: "GitHub Actions Confluence write test"
+              }
+            }' > confluence-update-payload.json
+      
+          HTTP_STATUS=$(curl --silent --show-error \
+            --request PUT \
+            --user "${ATLASSIAN_EMAIL}:${ATLASSIAN_API_TOKEN}" \
+            --header "Content-Type: application/json" \
+            --url "$WRITE_URL" \
+            --data @confluence-update-payload.json \
+            --output confluence-after-write.json \
+            --write-out "%{http_code}")
+      
+          echo "HTTP status: $HTTP_STATUS"
+          cat confluence-after-write.json
+      
+          test "$HTTP_STATUS" = "200"
+          grep -q "Automated write test from GitHub Actions" confluence-after-write.json
+        env:
+          ATLASSIAN_SITE_URL: ${{ secrets.ATLASSIAN_SITE_URL }}
+          ATLASSIAN_EMAIL: ${{ secrets.ATLASSIAN_EMAIL }}
+          ATLASSIAN_API_TOKEN: ${{ secrets.ATLASSIAN_API_TOKEN }}
+          CONFLUENCE_PAGE_ID: ${{ secrets.CONFLUENCE_PAGE_ID }}
+
       - name: Upload Confluence read result
         uses: actions/upload-artifact@v4
         with:
           name: confluence-read-test
           path: confluence-read-test.json
+
+      - name: Upload Confluence write result
+        uses: actions/upload-artifact@v4
+        with:
+          name: confluence-write-test
+          path: |
+            confluence-before-write.json
+            confluence-update-payload.json
+            confluence-after-write.json
 
       - name: Run Codex with dummy skill
         id: run_codex
