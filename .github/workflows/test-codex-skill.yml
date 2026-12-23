@@ -16,6 +16,7 @@ jobs:
         with:
           path: target-codebase
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Verify git history and diff
         working-directory: target-codebase
