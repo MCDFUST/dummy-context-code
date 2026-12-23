@@ -58,13 +58,23 @@ jobs:
 
       - name: Test Confluence REST read access
         run: |
-          curl --fail --silent \
-            --user "${ATLASSIAN_EMAIL}:${ATLASSIAN_API_TOKEN}" \
-            --url "${ATLASSIAN_SITE_URL}/wiki/rest/api/content/${CONFLUENCE_PAGE_ID}?expand=body.storage,version,space" \
-            --output confluence-read-test.json
+          set -e
       
+          URL="${ATLASSIAN_SITE_URL}/wiki/rest/api/content/${CONFLUENCE_PAGE_ID}?expand=body.storage,version,space"
+      
+          echo "Testing Confluence URL:"
+          echo "$URL"
+      
+          HTTP_STATUS=$(curl --silent --show-error \
+            --user "${ATLASSIAN_EMAIL}:${ATLASSIAN_API_TOKEN}" \
+            --url "$URL" \
+            --output confluence-read-test.json \
+            --write-out "%{http_code}")
+      
+          echo "HTTP status: $HTTP_STATUS"
           cat confluence-read-test.json
       
+          test "$HTTP_STATUS" = "200"
           grep -q "CONFLUENCE_READ_TEST_OK" confluence-read-test.json
         env:
           ATLASSIAN_SITE_URL: ${{ secrets.ATLASSIAN_SITE_URL }}
