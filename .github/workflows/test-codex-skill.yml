@@ -38,10 +38,10 @@ jobs:
           openai-api-key: ${{ secrets.OPENAI_API_KEY }}
           permission-profile: ":workspace"
           working-directory: target-codebase
-          codex-args: '--config approval_policy="never"'
+          codex-args: '["--ask-for-approval", "never"]'
           prompt: |
             Use the dummy-context-update skill.
-
+      
             Read the dummy code and user guide.
             Create the required context report at dummy-context-output/context-report.md.
 
