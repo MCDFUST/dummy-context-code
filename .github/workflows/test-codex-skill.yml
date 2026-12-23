@@ -60,7 +60,7 @@ jobs:
         run: |
           set -e
       
-          URL="${ATLASSIAN_SITE_URL}/wiki/rest/api/content/${CONFLUENCE_PAGE_ID}?expand=body.storage,version,space"
+          URL="${ATLASSIAN_SITE_URL}/wiki/api/v2/pages/${CONFLUENCE_PAGE_ID}?body-format=storage"
       
           echo "Testing Confluence URL:"
           echo "$URL"
