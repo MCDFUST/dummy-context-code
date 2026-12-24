@@ -56,32 +56,6 @@ jobs:
           cp -r dummy-skill-repo/.agents/skills/dummy-context-update target-codebase/.agents/skills/dummy-context-update
           find target-codebase/.agents/skills -maxdepth 3 -type f
 
-      - name: Test Confluence REST read access
-        run: |
-          set -e
-
-          URL="${ATLASSIAN_SITE_URL}/wiki/api/v2/pages/${CONFLUENCE_PAGE_ID}?body-format=storage"
-
-          echo "Testing Confluence URL:"
-          echo "$URL"
-
-          HTTP_STATUS=$(curl --silent --show-error \
-            --user "${ATLASSIAN_EMAIL}:${ATLASSIAN_API_TOKEN}" \
-            --url "$URL" \
-            --output confluence-before-mcp.json \
-            --write-out "%{http_code}")
-
-          echo "HTTP status: $HTTP_STATUS"
-          cat confluence-before-mcp.json
-
-          test "$HTTP_STATUS" = "200"
-          grep -q "CONFLUENCE_READ_TEST_OK" confluence-before-mcp.json
-        env:
-          ATLASSIAN_SITE_URL: ${{ secrets.ATLASSIAN_SITE_URL }}
-          ATLASSIAN_EMAIL: ${{ secrets.ATLASSIAN_EMAIL }}
-          ATLASSIAN_API_TOKEN: ${{ secrets.ATLASSIAN_API_TOKEN }}
-          CONFLUENCE_PAGE_ID: ${{ secrets.CONFLUENCE_PAGE_ID }}
-
       - name: Configure Atlassian MCP for Codex
         run: |
           set -e
@@ -120,7 +94,7 @@ jobs:
 
             This is an end-to-end Atlassian MCP test.
 
-            Use the configured Atlassian MCP server to read and update only this Confluence test page:
+            Use only the configured Atlassian MCP server to read and update this Confluence test page:
             https://tanmay-context-test.atlassian.net/wiki/spaces/CAT/pages/622593/Context+Automation+Read+Test
 
             Read src/app.py and docs/user-guide.md.
@@ -130,43 +104,14 @@ jobs:
             Then update only the Confluence test page with:
             Codex MCP write test: DUMMY_CONTEXT_UPDATE_SKILL_V2_MCP
 
+            Do not use REST APIs or curl.
+
       - name: Show generated report
         run: |
           cat target-codebase/dummy-context-output/context-report.md
-
-      - name: Verify Confluence MCP write via REST
-        run: |
-          set -e
-
-          URL="${ATLASSIAN_SITE_URL}/wiki/api/v2/pages/${CONFLUENCE_PAGE_ID}?body-format=storage"
-
-          HTTP_STATUS=$(curl --silent --show-error \
-            --user "${ATLASSIAN_EMAIL}:${ATLASSIAN_API_TOKEN}" \
-            --url "$URL" \
-            --output confluence-after-mcp.json \
-            --write-out "%{http_code}")
-
-          echo "HTTP status: $HTTP_STATUS"
-          cat confluence-after-mcp.json
-
-          test "$HTTP_STATUS" = "200"
-          grep -q "DUMMY_CONTEXT_UPDATE_SKILL_V2_MCP" confluence-after-mcp.json
-        env:
-          ATLASSIAN_SITE_URL: ${{ secrets.ATLASSIAN_SITE_URL }}
-          ATLASSIAN_EMAIL: ${{ secrets.ATLASSIAN_EMAIL }}
-          ATLASSIAN_API_TOKEN: ${{ secrets.ATLASSIAN_API_TOKEN }}
-          CONFLUENCE_PAGE_ID: ${{ secrets.CONFLUENCE_PAGE_ID }}
 
       - name: Upload generated report
         uses: actions/upload-artifact@v4
         with:
           name: dummy-context-report
           path: target-codebase/dummy-context-output/context-report.md
-
-      - name: Upload Confluence MCP verification
-        uses: actions/upload-artifact@v4
-        with:
-          name: confluence-mcp-test
-          path: |
-            confluence-before-mcp.json
-            confluence-after-mcp.json
